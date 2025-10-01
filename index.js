@@ -3,7 +3,8 @@ const express = require("express");
 const cors = require("cors");
 const app = express();
 
-const bodyParser = require("body-parser");
+// const bodyParser = require("body-parser");
+const urlparser = require("url");
 const dns = require("dns");
 const mongoose = require("mongoose");
 
@@ -116,20 +117,24 @@ const findOneLinkByUrl = async (url) => {
 
 // URL Shortener
 
-app.use(bodyParser.urlencoded({ extended: false }));
+// app.use(bodyParser.urlencoded({ extended: false }));
+app.use(express.urlencoded({ extended: true })); // to access request body
 
 app.post("/api/shorturl", (req, res) => {
-  const original_url = req.body.url;
   console.log("Request body:", req.body);
+  const url = req.body.url;
+  const original_url = urlparser.parse(url).hostname;
 
-  dns.lookup(original_url, async (err, address, family) => {
+  dns.lookup(original_url, async (err, address) => {
+    if (!address) {
+      return res.json({ error: "invalid url" });
+    }
     if (err) {
       return res.json({ error: "invalid url" });
     }
 
     // push valid link to db
     console.log("IP address: %s", address);
-    console.log("IP version: IPv%s", family);
     // console.log(original_url);
 
     // const short_url = findOneLinkByUrl(original_url);
