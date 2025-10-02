@@ -54,31 +54,17 @@ app.listen(port, function () {
   console.log(`Listening on port ${port}`);
 });
 
-// create and save link to db
-// const createAndSaveLink = async (url, done) => {
-//   // create doc instance using the model
-//   const link = new Link({
-//     url: url,
-//   });
-
-//   link.save((err, newLink) => {
-//     if (err) return console.log(err);
-//     console.log(newLink);
-//     done(null, newLink);
-//   });
-// };
-
 const createAndSaveLink = async (url) => {
   try {
     // count docs to assign next short_url
     const count = await Link.countDocuments();
-    // const link = new Link({ url });
     const link = new Link({
+      // create entry doc
       url,
       short_url: count + 1,
     });
 
-    const newLink = await link.save();
+    const newLink = await link.save(); // save to db
     console.log("Saved link:", newLink);
     return newLink;
   } catch (err) {
@@ -87,24 +73,6 @@ const createAndSaveLink = async (url) => {
 };
 
 // find doc (link) via its url field
-// const findOneLinkByUrl = async (url) => {
-//   const linkFound = await Link.findOne({ url });
-//   return linkFound ? linkFound._id : null;
-// };
-
-// const findOneLinkByUrl = (url, done) => {
-//   Link.findOne({ url }, (err, linkFound) => {
-//     if (err) return console.log(err);
-
-//     if (!linkFound) {
-//       return done(null, null);
-//     }
-
-//     console.log(`linkFound with id: ${linkFound._id}`);
-//     done(null, linkFound._id);
-//   });
-// };
-
 const findOneLinkByUrl = async (url) => {
   try {
     const linkFound = await Link.findOne({ url });
@@ -118,10 +86,9 @@ const findOneLinkByUrl = async (url) => {
 // URL Shortener
 
 // app.use(bodyParser.urlencoded({ extended: false }));
-app.use(express.urlencoded({ extended: true })); // to access request body
+app.use(express.urlencoded({ extended: true })); // to access request body (bodyParser is deprecated)
 
 app.post("/api/shorturl", (req, res) => {
-  console.log("Request body:", req.body);
   const url = req.body.url;
   const original_url = urlparser.parse(url).hostname;
 
@@ -133,18 +100,12 @@ app.post("/api/shorturl", (req, res) => {
       return res.json({ error: "invalid url" });
     }
 
-    // push valid link to db
-    console.log("IP address: %s", address);
-    // console.log(original_url);
-
-    // const short_url = findOneLinkByUrl(original_url);
     try {
       let short_url = await findOneLinkByUrl(original_url); // check if url is already in the db
       if (!short_url) {
         // push new entry to db, and get short_url
         const newLink = await createAndSaveLink(original_url);
         short_url = newLink.short_url;
-        console.log(`shorturl: ${short_url}`);
       }
 
       console.log({ original_url, short_url });
