@@ -89,10 +89,10 @@ const findOneLinkByUrl = async (url) => {
 app.use(express.urlencoded({ extended: true })); // to access request body (bodyParser is deprecated)
 
 app.post("/api/shorturl", (req, res) => {
-  const url = req.body.url;
-  const original_url = urlparser.parse(url).hostname;
+  const original_url = req.body.url;
+  const urlParsed = urlparser.parse(original_url).hostname;
 
-  dns.lookup(original_url, async (err, address) => {
+  dns.lookup(urlParsed, async (err, address) => {
     if (!address) {
       return res.json({ error: "invalid url" });
     }
