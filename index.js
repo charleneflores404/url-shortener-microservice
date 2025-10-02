@@ -83,6 +83,19 @@ const findOneLinkByUrl = async (url) => {
   }
 };
 
+// find doc (link) via its short_url field
+const findOneLinkByShortUrl = async (short_url) => {
+  console.log("looking for shorturl:", short_url);
+  try {
+    const linkFound = await Link.findOne({ short_url });
+    console.log("linkfound:", linkFound);
+    return linkFound ? linkFound.url : null;
+  } catch (err) {
+    console.error("Error finding short url", err);
+    throw err;
+  }
+};
+
 // URL Shortener
 
 // app.use(bodyParser.urlencoded({ extended: false }));
@@ -102,8 +115,8 @@ app.post("/api/shorturl", (req, res) => {
 
     try {
       let short_url = await findOneLinkByUrl(original_url); // check if url is already in the db
+      // push new entry to db, and get short_url
       if (!short_url) {
-        // push new entry to db, and get short_url
         const newLink = await createAndSaveLink(original_url);
         short_url = newLink.short_url;
       }
@@ -115,4 +128,20 @@ app.post("/api/shorturl", (req, res) => {
       res.status(500).json({ error: "invalid url" });
     }
   });
+});
+
+app.get("/api/shorturl/:short_url", async (req, res) => {
+  const short_url = parseInt(req.params.short_url);
+
+  if (isNaN(short_url)) {
+    return res.json({ error: "short_url not found" });
+  }
+
+  try {
+    const url = await findOneLinkByShortUrl(short_url); // find from db the one consisting of the short_url
+    res.redirect(url); // go to the url corresponding to the short_url
+  } catch (e) {
+    console.error("Error finding short url", e);
+    return res.status(500).json({ error: "server error" });
+  }
 });
